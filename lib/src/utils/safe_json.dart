@@ -56,14 +56,16 @@ class SafeJson {
   static int? optInt(dynamic value, [int? defaultValue]) {
     if (value == null) return defaultValue;
     if (value is int) return value;
-    if (value is num) return value.toInt();
+    if (value is num) return value.isFinite ? value.toInt() : defaultValue;
     if (value is bool) return value ? 1 : 0;
     if (value is String) {
       final trimmed = value.trim();
       final parsedInt = int.tryParse(trimmed);
       if (parsedInt != null) return parsedInt;
       final parsedDouble = double.tryParse(trimmed);
-      if (parsedDouble != null) return parsedDouble.toInt();
+      if (parsedDouble != null && parsedDouble.isFinite) {
+        return parsedDouble.toInt();
+      }
     }
     return defaultValue;
   }
@@ -191,21 +193,36 @@ class SafeJson {
   /// ```dart
   /// final tags = SafeJson.optPrimitiveList<String>(json['tags']);
   /// ```
+  static Type _typeOf<X>() => X;
+
   static List<T> optPrimitiveList<T>(dynamic value, [List<T>? defaultValue]) {
     if (value is! List) return defaultValue ?? <T>[];
     final result = <T>[];
+    final isString = T == String || T == _typeOf<String?>();
+    final isInt = T == int || T == _typeOf<int?>();
+    final isDouble = T == double || T == _typeOf<double?>();
+    final isNum = T == num || T == _typeOf<num?>();
+    final isBool = T == bool || T == _typeOf<bool?>();
+
     for (final item in value) {
       if (item is T) {
         result.add(item);
-      } else if (T == String && item != null) {
+      } else if (isString && item != null) {
         result.add(item.toString() as T);
-      } else if (T == int) {
+      } else if (isInt) {
         final parsed = optInt(item);
         if (parsed != null) result.add(parsed as T);
-      } else if (T == double) {
+      } else if (isDouble) {
         final parsed = optDouble(item);
         if (parsed != null) result.add(parsed as T);
-      } else if (T == bool) {
+      } else if (isNum) {
+        if (item is bool) {
+          result.add((item ? 1 : 0) as T);
+        } else if (item is String) {
+          final parsed = num.tryParse(item.trim());
+          if (parsed != null) result.add(parsed as T);
+        }
+      } else if (isBool) {
         final parsed = optBool(item);
         if (parsed != null) result.add(parsed as T);
       }
@@ -522,4 +539,3 @@ extension SafeJsonExtension on Map<String, dynamic> {
     );
   }
 }
-

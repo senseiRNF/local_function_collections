@@ -4,6 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class LocalDialogFunction {
+  static final Expando<List<Route<dynamic>>> _activeLoadingRoutes =
+      Expando<List<Route<dynamic>>>('activeLoadingRoutes');
+  static final Expando<bool> _programmaticDismissRoutes =
+      Expando<bool>('programmaticDismissRoutes');
+
   /// Determines whether the current platform should use Cupertino style (iOS / macOS).
   static bool _isCupertino(BuildContext context) {
     TargetPlatform platform;
@@ -17,10 +22,45 @@ class LocalDialogFunction {
 
   /// Dismiss a previously opened loading dialog safely.
   ///
-  /// Passing the default "completed" result ensures that any associated
-  /// [CancelToken] is not accidentally cancelled when dismissing upon normal completion.
-  static void dismissLoadingDialog(BuildContext context, [dynamic result = "completed"]) {
-    Navigator.of(context).pop(result);
+  /// Only dismisses an active loading dialog opened by [loadingDialog] so that
+  /// calling this after user cancellation or widget unmount will not pop an
+  /// unintended route.
+  static void dismissLoadingDialog(BuildContext context, [dynamic result]) {
+    if (!context.mounted) return;
+
+    final NavigatorState? rootNavigator =
+        Navigator.maybeOf(context, rootNavigator: true);
+    final NavigatorState? localNavigator = Navigator.maybeOf(context);
+
+    NavigatorState? targetNavigator;
+    Route<dynamic>? targetRoute;
+
+    for (final candidate in [rootNavigator, localNavigator]) {
+      if (candidate == null) continue;
+      final routes = _activeLoadingRoutes[candidate];
+      if (routes == null || routes.isEmpty) continue;
+      for (int i = routes.length - 1; i >= 0; i--) {
+        if (routes[i].isActive) {
+          targetNavigator = candidate;
+          targetRoute = routes[i];
+          break;
+        }
+      }
+      if (targetRoute != null) break;
+    }
+
+    if (targetNavigator == null || targetRoute == null) return;
+
+    _programmaticDismissRoutes[targetRoute] = true;
+    if (targetRoute.isCurrent) {
+      if (result != null) {
+        targetNavigator.pop(result);
+      } else {
+        targetNavigator.pop();
+      }
+    } else {
+      targetNavigator.removeRoute(targetRoute);
+    }
   }
 
   /// OK Dialog
@@ -109,7 +149,7 @@ class LocalDialogFunction {
   /// * [declineText] (Optional): Label for the decline button. Default is "No".
   /// * [acceptText] (Optional): Label for the accept button. Default is "Yes".
   /// * [onDecline] (Optional): Callback function executed when declined.
-  /// * [onAccept] (Required): Callback function executed when accepted.
+  /// * [onAccept] (Optional): Callback function executed when accepted.
   /// * [contentAlign] (Optional): Alignment for the content text.
   /// * [barrierDismissible] (Optional): Whether tapping outside dismisses the dialog. Default is true.
   static Future<bool?> optionDialog({
@@ -119,7 +159,7 @@ class LocalDialogFunction {
     String? declineText,
     String? acceptText,
     VoidCallback? onDecline,
-    required VoidCallback onAccept,
+    VoidCallback? onAccept,
     TextAlign? contentAlign,
     bool barrierDismissible = true,
   }) async {
@@ -180,7 +220,7 @@ class LocalDialogFunction {
     }
 
     if (result == true) {
-      onAccept();
+      onAccept?.call();
     } else if (result == false) {
       onDecline?.call();
     }
@@ -213,6 +253,7 @@ class LocalDialogFunction {
     final bool dismissible = canPop ?? (cancellationToken != null);
     final bool useCupertino = _isCupertino(context);
     final String loadingText = contentText ?? "Loading data, please wait...";
+    final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
 
     Widget buildLoadingContent() {
       return Column(
@@ -221,7 +262,8 @@ class LocalDialogFunction {
         children: [
           Text(
             loadingText,
-            textAlign: contentAlign ?? (useCupertino ? TextAlign.center : TextAlign.start),
+            textAlign: contentAlign ??
+                (useCupertino ? TextAlign.center : TextAlign.start),
           ),
           const SizedBox(height: 10.0),
           Padding(
@@ -240,6 +282,15 @@ class LocalDialogFunction {
     }
 
     Widget buildDialog(BuildContext dialogContext) {
+      final Route<dynamic>? route = ModalRoute.of(dialogContext);
+      if (route != null) {
+        final List<Route<dynamic>> routes =
+            _activeLoadingRoutes[navigator] ??= [];
+        if (!routes.contains(route)) {
+          routes.add(route);
+        }
+      }
+
       final Widget dialog = useCupertino
           ? CupertinoAlertDialog(content: buildLoadingContent())
           : AlertDialog(content: buildLoadingContent());
@@ -247,11 +298,18 @@ class LocalDialogFunction {
       return PopScope(
         canPop: dismissible,
         onPopInvokedWithResult: (didPop, result) {
-          if (didPop &&
-              result != "completed" &&
-              cancellationToken != null &&
-              !cancellationToken.isCancelled) {
-            cancellationToken.cancel();
+          if (didPop) {
+            if (route != null) {
+              _activeLoadingRoutes[navigator]?.remove(route);
+            }
+            final bool dismissedProgrammatically = (route != null &&
+                    (_programmaticDismissRoutes[route] ?? false)) ||
+                result == "completed";
+            if (!dismissedProgrammatically &&
+                cancellationToken != null &&
+                !cancellationToken.isCancelled) {
+              cancellationToken.cancel();
+            }
           }
         },
         child: dialog,

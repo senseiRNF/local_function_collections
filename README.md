@@ -30,6 +30,7 @@ A robust, production-ready helper utility package for Flutter that encapsulates 
 | 🛡️ **Storage**    | `LocalSecureStorage`  | Simple keychain/keystore encapsulation for reading, writing, and wiping highly sensitive encrypted key-value string data.         |
 | 💬 **Dialogs**     | `LocalDialogFunction` | Adaptive pre-built alert interfaces (Material on Android, Cupertino on iOS/macOS) including context-safe Loaders, OK alerts, and Option Dialogs. |
 | 🗺️ **Navigation** | `LocalRouteNavigator` | Simplified routing patterns including basic pushes, inline replacements, complete stack-resets, and parameterized pops.           |
+| 🧩 **JSON Parsing** | `SafeJson`            | Resilient JSON parsing, type coercion, hybrid field extraction, and recursive fallback key lookup via `SafeJsonExtension`.       |
 
 ---
 
@@ -59,7 +60,7 @@ void makeNetworkCall(BuildContext context) async {
 
   Response? response = await LocalAPIsRequest.submitRequest(
     requestType: RequestType.post,
-    apisURL: "[https://api.example.com/v1/upload](https://api.example.com/v1/upload)",
+    apisURL: "https://api.example.com/v1/upload",
     cancelToken: cancelToken,
     bodyData: {"category": "profile_pictures"},
     files: UploadFile(
@@ -171,6 +172,23 @@ void onPopWithResult(bool? result) {
     context: context, callbackResult: result,
   );
 }
+```
+
+## 5. Resilient JSON Parsing (`SafeJson` & `SafeJsonExtension`)
+
+```dart
+final payload = <String, dynamic>{
+  'data': {
+    'user': {'id': '1001', 'rating': '4.85', 'is_active': '1'},
+  },
+  'avatar': {'url': 'https://example.com/avatar.png'},
+};
+
+// Safely coerce types and search nested wrapper keys
+final int? id = payload.getSafeInt(['user_id', 'id']); // 1001
+final double? rating = payload.getSafeDouble('rating'); // 4.85
+final bool? isActive = payload.getSafeBool('is_active'); // true
+final String? avatarUrl = payload.getSafeStringOrMapValue('avatar', 'url');
 ```
 
 ## Technical Details & Architecture

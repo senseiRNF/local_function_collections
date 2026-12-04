@@ -29,7 +29,8 @@ void main() {
       expect(upload.files.length, 2);
     });
 
-    test('UploadFile.fromBytes creates multipart items safely for web/memory', () {
+    test('UploadFile.fromBytes creates multipart items safely for web/memory',
+        () {
       final upload = UploadFile.fromBytes(
         bytesList: [
           [1, 2, 3],
@@ -59,7 +60,9 @@ void main() {
   });
 
   group('LocalRouteNavigator Tests', () {
-    testWidgets('moveTo navigates to target and triggers callbackFunction and returns value', (tester) async {
+    testWidgets(
+        'moveTo navigates to target and triggers callbackFunction and returns value',
+        (tester) async {
       dynamic callbackValue;
       dynamic awaitedValue;
 
@@ -89,7 +92,8 @@ void main() {
 
       expect(find.text('Target Page'), findsOneWidget);
 
-      final BuildContext targetContext = tester.element(find.text('Target Page'));
+      final BuildContext targetContext =
+          tester.element(find.text('Target Page'));
       LocalRouteNavigator.closeBack<String>(
         context: targetContext,
         callbackResult: 'returned_value',
@@ -101,7 +105,8 @@ void main() {
       expect(awaitedValue, 'returned_value');
     });
 
-    testWidgets('replaceWith replaces current route and returns future', (tester) async {
+    testWidgets('replaceWith replaces current route and returns future',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
@@ -152,10 +157,34 @@ void main() {
       expect(find.text('Redirected Page'), findsOneWidget);
       expect(find.text('Redirect'), findsNothing);
     });
+
+    testWidgets('closeBack safely no-ops when root route cannot pop',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () {
+                  LocalRouteNavigator.closeBack(context: context);
+                },
+                child: const Text('Root Back'),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Root Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Root Back'), findsOneWidget);
+    });
   });
 
   group('LocalDialogFunction Tests', () {
-    testWidgets('okDialog shows title, content and handles OK click & onClose', (tester) async {
+    testWidgets('okDialog shows title, content and handles OK click & onClose',
+        (tester) async {
       bool onCloseCalled = false;
 
       await tester.pumpWidget(
@@ -194,7 +223,8 @@ void main() {
       expect(onCloseCalled, isTrue);
     });
 
-    testWidgets('optionDialog handles Accept click and returns true', (tester) async {
+    testWidgets('optionDialog handles Accept click and returns true',
+        (tester) async {
       bool accepted = false;
       bool declined = false;
       bool? dialogResult;
@@ -242,7 +272,8 @@ void main() {
       expect(dialogResult, isTrue);
     });
 
-    testWidgets('optionDialog handles Decline click and returns false', (tester) async {
+    testWidgets('optionDialog handles Decline click and returns false',
+        (tester) async {
       bool accepted = false;
       bool declined = false;
       bool? dialogResult;
@@ -282,7 +313,9 @@ void main() {
       expect(dialogResult, isFalse);
     });
 
-    testWidgets('loadingDialog shows content and dismissLoadingDialog keeps token active', (tester) async {
+    testWidgets(
+        'loadingDialog shows content and dismissLoadingDialog keeps token active',
+        (tester) async {
       final cancelToken = CancelToken();
 
       await tester.pumpWidget(
@@ -311,7 +344,8 @@ void main() {
       expect(find.text('Custom loading...'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      final BuildContext dialogContext = tester.element(find.text('Custom loading...'));
+      final BuildContext dialogContext =
+          tester.element(find.text('Custom loading...'));
       LocalDialogFunction.dismissLoadingDialog(dialogContext);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -373,12 +407,157 @@ void main() {
       expect(find.byType(CupertinoAlertDialog), findsOneWidget);
       expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
 
-      final BuildContext dialogContext = tester.element(find.text('iOS Loading'));
+      final BuildContext dialogContext =
+          tester.element(find.text('iOS Loading'));
       LocalDialogFunction.dismissLoadingDialog(dialogContext);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.byType(CupertinoAlertDialog), findsNothing);
+    });
+
+    testWidgets(
+        'loadingDialog<T> dismisses cleanly with caller context and custom result without cancelling token',
+        (tester) async {
+      final cancelToken = CancelToken();
+      String? dialogResult;
+      late BuildContext callerContext;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              callerContext = context;
+              return ElevatedButton(
+                onPressed: () async {
+                  dialogResult =
+                      await LocalDialogFunction.loadingDialog<String>(
+                    context: context,
+                    contentText: 'Typed loading...',
+                    cancellationToken: cancelToken,
+                  );
+                },
+                child: const Text('Show Typed Loading'),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Show Typed Loading'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Typed loading...'), findsOneWidget);
+
+      LocalDialogFunction.dismissLoadingDialog(callerContext, 'custom_ok');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Typed loading...'), findsNothing);
+      expect(dialogResult, 'custom_ok');
+      expect(cancelToken.isCancelled, isFalse);
+    });
+
+    testWidgets(
+        'loadingDialog<bool> dismissLoadingDialog without result does not throw TypeError or pop underlying screen',
+        (tester) async {
+      final cancelToken = CancelToken();
+      bool? dialogResult;
+      late BuildContext secondPageContext;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (pageCtx) {
+                        secondPageContext = pageCtx;
+                        return Scaffold(
+                          body: ElevatedButton(
+                            onPressed: () async {
+                              dialogResult =
+                                  await LocalDialogFunction.loadingDialog<bool>(
+                                context: pageCtx,
+                                contentText: 'Bool loading...',
+                                cancellationToken: cancelToken,
+                              );
+                            },
+                            child: const Text('Open Loading'),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+                child: const Text('Push Page'),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Push Page'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Loading'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Bool loading...'), findsOneWidget);
+
+      // Programmatic dismiss with typed Future<bool?>
+      LocalDialogFunction.dismissLoadingDialog(secondPageContext);
+      await tester.pumpAndSettle();
+      expect(find.text('Bool loading...'), findsNothing);
+      expect(dialogResult, isNull);
+      expect(cancelToken.isCancelled, isFalse);
+
+      // Re-open, let user dismiss via barrier tap, then call dismissLoadingDialog
+      await tester.tap(find.text('Open Loading'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Bool loading...'), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Bool loading...'), findsNothing);
+      expect(cancelToken.isCancelled, isTrue);
+
+      // Calling dismissLoadingDialog after user already dismissed must not pop secondPage
+      LocalDialogFunction.dismissLoadingDialog(secondPageContext);
+      await tester.pumpAndSettle();
+      expect(find.text('Open Loading'), findsOneWidget);
+    });
+
+    testWidgets('optionDialog works when onAccept is omitted', (tester) async {
+      bool? dialogResult;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () async {
+                  dialogResult = await LocalDialogFunction.optionDialog(
+                    context: context,
+                    contentText: 'Proceed?',
+                  );
+                },
+                child: const Text('Ask Option'),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Ask Option'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+
+      expect(dialogResult, isTrue);
     });
   });
 
@@ -399,7 +578,9 @@ void main() {
     test('setupCertificatePinning accepts fingerprints and allowedHosts', () {
       expect(
         () => LocalAPIsRequest.setupCertificatePinning(
-          ['AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99'],
+          [
+            'AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99'
+          ],
           allowedHosts: ['api.example.com'],
         ),
         returnsNormally,
@@ -421,6 +602,51 @@ void main() {
 
       expect(response, isNull);
     });
+
+    test(
+        'submitRequest<T> safely handles typed error responses without TypeError',
+        () async {
+      bool errorHandlerCalled = false;
+
+      LocalAPIsRequest.addInterceptors([
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.badResponse,
+                response: Response<dynamic>(
+                  requestOptions: options,
+                  statusCode: 400,
+                  data: <String, dynamic>{'error': 'bad_request'},
+                ),
+              ),
+            );
+          },
+        ),
+      ]);
+
+      // Incompatible T (List<dynamic> vs Map error payload) should return null safely
+      final listResponse = await LocalAPIsRequest.submitRequest<List<dynamic>>(
+        requestType: RequestType.get,
+        apisURL: 'https://example.com/list',
+        errorHandler: (_, __) {
+          errorHandlerCalled = true;
+        },
+      );
+      expect(errorHandlerCalled, isTrue);
+      expect(listResponse, isNull);
+
+      // Compatible T (Map<String, dynamic>) should preserve error response
+      final mapResponse =
+          await LocalAPIsRequest.submitRequest<Map<String, dynamic>>(
+        requestType: RequestType.get,
+        apisURL: 'https://example.com/map',
+      );
+      expect(mapResponse, isNotNull);
+      expect(mapResponse?.statusCode, 400);
+      expect(mapResponse?.data, {'error': 'bad_request'});
+    });
   });
 
   group('LocalSecureStorage Tests', () {
@@ -429,14 +655,17 @@ void main() {
       LocalSecureStorage.configure();
     });
 
-    test('writeKey, readKey, containsKey, readAll, deleteKey, and clearKey workflow', () async {
+    test(
+        'writeKey, readKey, containsKey, readAll, deleteKey, and clearKey workflow',
+        () async {
       // Initially null
       final initial = await LocalSecureStorage.readKey(key: 'token');
       expect(initial, isNull);
       expect(await LocalSecureStorage.containsKey(key: 'token'), isFalse);
 
       // Write
-      final writeResult = await LocalSecureStorage.writeKey(key: 'token', data: 'secret123');
+      final writeResult =
+          await LocalSecureStorage.writeKey(key: 'token', data: 'secret123');
       expect(writeResult, isTrue);
 
       // Read & contains

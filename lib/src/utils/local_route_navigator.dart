@@ -13,7 +13,7 @@ class LocalRouteNavigator {
   static Future<T?> moveTo<T extends Object?>({
     required BuildContext context,
     required Widget target,
-    Function(T? result)? callbackFunction,
+    void Function(T? result)? callbackFunction,
   }) async {
     final T? callbackResult = await Navigator.of(context).push<T>(
       MaterialPageRoute<T>(
@@ -79,6 +79,10 @@ class LocalRouteNavigator {
     required BuildContext context,
     T? callbackResult,
   }) {
-    Navigator.of(context).pop<T>(callbackResult);
+    if (!context.mounted) return;
+    final navigator = Navigator.maybeOf(context);
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop<T>(callbackResult);
+    }
   }
 }

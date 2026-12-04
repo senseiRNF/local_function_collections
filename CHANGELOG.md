@@ -1,3 +1,12 @@
+## 1.0.0 - 2026-12-04
+
+* **Feature (Utils/JSON):** Added `SafeJson` utility class and `SafeJsonExtension` on `Map<String, dynamic>` (re-exported from `local_function_collections.dart`) for resilient JSON parsing, type coercion (`optString`, `optInt`, `optDouble`, `optBool`, `optMap`, `optList`, `optPrimitiveList`), hybrid/polyvalent field handling (`optStringOrMapValue`, `optMapOrFallbackString`), and recursive fallback key lookup (`findKey` and `getSafe*` helpers).
+* **Fix (Utils/JSON):** Added finite-number checks (`isFinite`) in `SafeJson.optInt` so `NaN` and `Infinity` inputs safely fall back to `defaultValue` instead of throwing `UnsupportedError`, and added `num` and nullable type coercion support in `SafeJson.optPrimitiveList`.
+* **Fix (Network):** Added type-safe error response conversion in `LocalAPIsRequest.submitRequest<T>` to prevent `TypeError` crashes on typed requests, switched file uploads to async `MultipartFile.fromFile`, and split certificate pinning via conditional imports for non-IO platforms.
+* **Fix (UI/Dialog & Navigation):** Fixed `LocalDialogFunction.loadingDialog<T>` / `dismissLoadingDialog` to safely handle typed routes, custom dismiss results without cancelling `CancelToken`, and mounted/active-route checks; made `optionDialog`'s `onAccept` optional; and added `mounted`/`canPop()` guards in `LocalRouteNavigator.closeBack`.
+* **Fix (Storage):** Required explicit `data` parameter (`required String? data`) in `LocalSecureStorage.writeKey` to prevent accidental key deletion and added missing cross-platform options (`lOptions`, `wOptions`, `webOptions`, `mOptions`) across storage methods.
+* **Tests:** Added unit and widget tests for `SafeJson`, `SafeJsonExtension`, typed `submitRequest` error handling, `loadingDialog` lifecycle/cancellation, `optionDialog`, and `closeBack`.
+
 ## 0.0.14 - 2026-11-02
 
 * **Feature (UI/Dialog):** Added adaptive dialog support to `LocalDialogFunction` (`okDialog`, `optionDialog`, and `loadingDialog`) — automatically rendering Material styles on Android and Cupertino styles on iOS / macOS.

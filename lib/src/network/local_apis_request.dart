@@ -1,10 +1,9 @@
-import 'dart:io';
-import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:local_function_collections/src/models/upload_file.dart';
+import 'package:local_function_collections/src/network/certificate_pinning_stub.dart'
+    if (dart.library.io) 'package:local_function_collections/src/network/certificate_pinning_io.dart';
 import 'package:local_function_collections/src/utils/local_typedefs.dart';
 
 class LocalAPIsRequest {
@@ -35,48 +34,11 @@ class LocalAPIsRequest {
   }) {
     if (kIsWeb) return;
 
-    if (_dio.httpClientAdapter is IOHttpClientAdapter) {
-      final cleanAllowedPins = allowedSHAFingerprints
-          .map((pin) => pin.replaceAll(':', '').replaceAll(' ', '').toLowerCase())
-          .toSet();
-
-      final hostSet = allowedHosts?.map((h) => h.toLowerCase()).toSet();
-
-      (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-        final HttpClient client = HttpClient(
-          context: SecurityContext(withTrustedRoots: false),
-        );
-
-        client.badCertificateCallback = (X509Certificate cert, String host, int port) {
-          if (hostSet != null && !hostSet.contains(host.toLowerCase())) {
-            assert(() {
-              debugPrint('⚠️ [LocalAPIsRequest] Host "$host" is not in allowedHosts: $hostSet');
-              return true;
-            }());
-            return false;
-          }
-
-          final Uint8List certBytes = cert.der;
-          final Digest sha256Digest = sha256.convert(certBytes);
-          final serverFingerprint = sha256Digest.toString().toLowerCase();
-
-          if (cleanAllowedPins.contains(serverFingerprint)) {
-            return true;
-          }
-
-          assert(() {
-            debugPrint('⚠️ [LocalAPIsRequest] Certificate Pinning Mismatch!');
-            debugPrint('Expected one of: $cleanAllowedPins');
-            debugPrint('Received server fingerprint: $serverFingerprint');
-            return true;
-          }());
-
-          return false;
-        };
-
-        return client;
-      };
-    }
+    configureCertificatePinning(
+      _dio,
+      allowedSHAFingerprints,
+      allowedHosts: allowedHosts,
+    );
   }
 
   /// Adds a list of Interceptors to the Dio instance.
@@ -153,14 +115,14 @@ class LocalAPIsRequest {
       dynamic requestData = bodyData;
 
       final bool hasFiles = files != null &&
-          (files.files.isNotEmpty || files.rawFiles.isNotEmpty);
+          ((!kIsWeb && files.files.isNotEmpty) || files.rawFiles.isNotEmpty);
 
       final bool canHaveFiles = requestType == RequestType.post ||
           requestType == RequestType.put ||
           requestType == RequestType.patch;
 
       if (canHaveFiles && hasFiles) {
-        requestData = _buildFormData(
+        requestData = await _buildFormData(
           files,
           bodyData is Map<String, dynamic> ? bodyData : null,
         );
@@ -214,14 +176,14 @@ class LocalAPIsRequest {
       }
     } on DioException catch (err, stackTrace) {
       if (err.type == DioExceptionType.cancel) {
-        return err.response as Response<T>?;
+        return _castErrorResponse<T>(err.response);
       }
 
       if (errorHandler != null) {
         errorHandler(err, stackTrace);
       }
 
-      response = err.response as Response<T>?;
+      response = _castErrorResponse<T>(err.response);
     } catch (e) {
       rethrow;
     }
@@ -229,10 +191,31 @@ class LocalAPIsRequest {
     return response;
   }
 
-  static FormData _buildFormData(
+  static Response<T>? _castErrorResponse<T>(Response<dynamic>? errorResponse) {
+    if (errorResponse == null) return null;
+    if (errorResponse is Response<T>) return errorResponse;
+
+    final dynamic data = errorResponse.data;
+    if (data is T?) {
+      return Response<T>(
+        data: data,
+        requestOptions: errorResponse.requestOptions,
+        statusCode: errorResponse.statusCode,
+        statusMessage: errorResponse.statusMessage,
+        isRedirect: errorResponse.isRedirect,
+        redirects: errorResponse.redirects,
+        extra: errorResponse.extra,
+        headers: errorResponse.headers,
+      );
+    }
+
+    return null;
+  }
+
+  static Future<FormData> _buildFormData(
     UploadFile files,
     Map<String, dynamic>? bodyData,
-  ) {
+  ) async {
     final mergedData = Map<String, dynamic>.from(bodyData ?? {});
     final List<MultipartFile> allMultipartFiles = [];
 
@@ -242,7 +225,7 @@ class LocalAPIsRequest {
 
     if (!kIsWeb && files.files.isNotEmpty) {
       for (final file in files.files) {
-        allMultipartFiles.add(MultipartFile.fromFileSync(file.path));
+        allMultipartFiles.add(await MultipartFile.fromFile(file.path));
       }
     }
 
@@ -251,11 +234,11 @@ class LocalAPIsRequest {
     } else if (files.isArrayKeyMethod) {
       mergedData.addEntries(
         allMultipartFiles.asMap().entries.map((entry) => MapEntry(
-          "${files.fileParameterName}[${entry.key}]",
-          entry.value,
-        )),
+              "${files.fileParameterName}[${entry.key}]",
+              entry.value,
+            )),
       );
-    } else {
+    } else if (allMultipartFiles.isNotEmpty) {
       mergedData[files.fileParameterName] = allMultipartFiles;
     }
 

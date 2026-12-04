@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class LocalSecureStorage {
@@ -34,11 +34,16 @@ class LocalSecureStorage {
   /// Write Key
   ///
   /// Stores a [String] value into secure storage for the given [key].
+  /// Passing `null` for [data] deletes the key in underlying storage.
   static Future<bool> writeKey({
     required String key,
-    String? data,
+    required String? data,
     AndroidOptions? aOptions,
     IOSOptions? iOptions,
+    LinuxOptions? lOptions,
+    WindowsOptions? wOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
   }) async {
     bool result = false;
 
@@ -48,6 +53,10 @@ class LocalSecureStorage {
         value: data,
         aOptions: aOptions,
         iOptions: iOptions,
+        lOptions: lOptions,
+        wOptions: wOptions,
+        webOptions: webOptions,
+        mOptions: mOptions,
       );
 
       result = true;
@@ -65,6 +74,10 @@ class LocalSecureStorage {
     required String key,
     AndroidOptions? aOptions,
     IOSOptions? iOptions,
+    LinuxOptions? lOptions,
+    WindowsOptions? wOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
   }) async {
     String? result;
 
@@ -73,6 +86,10 @@ class LocalSecureStorage {
         key: key,
         aOptions: aOptions,
         iOptions: iOptions,
+        lOptions: lOptions,
+        wOptions: wOptions,
+        webOptions: webOptions,
+        mOptions: mOptions,
       );
     } catch (e) {
       debugPrint("ERR [readKey]: $e");
@@ -88,6 +105,10 @@ class LocalSecureStorage {
     required String key,
     AndroidOptions? aOptions,
     IOSOptions? iOptions,
+    LinuxOptions? lOptions,
+    WindowsOptions? wOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
   }) async {
     bool result = false;
 
@@ -96,6 +117,10 @@ class LocalSecureStorage {
         key: key,
         aOptions: aOptions,
         iOptions: iOptions,
+        lOptions: lOptions,
+        wOptions: wOptions,
+        webOptions: webOptions,
+        mOptions: mOptions,
       );
     } catch (e) {
       debugPrint("ERR [containsKey]: $e");
@@ -110,6 +135,10 @@ class LocalSecureStorage {
   static Future<Map<String, String>> readAll({
     AndroidOptions? aOptions,
     IOSOptions? iOptions,
+    LinuxOptions? lOptions,
+    WindowsOptions? wOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
   }) async {
     Map<String, String> result = {};
 
@@ -117,6 +146,10 @@ class LocalSecureStorage {
       result = await _secureStorage.readAll(
         aOptions: aOptions,
         iOptions: iOptions,
+        lOptions: lOptions,
+        wOptions: wOptions,
+        webOptions: webOptions,
+        mOptions: mOptions,
       );
     } catch (e) {
       debugPrint("ERR [readAll]: $e");
@@ -132,6 +165,10 @@ class LocalSecureStorage {
     required String key,
     AndroidOptions? aOptions,
     IOSOptions? iOptions,
+    LinuxOptions? lOptions,
+    WindowsOptions? wOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
   }) async {
     bool result = false;
 
@@ -140,6 +177,10 @@ class LocalSecureStorage {
         key: key,
         aOptions: aOptions,
         iOptions: iOptions,
+        lOptions: lOptions,
+        wOptions: wOptions,
+        webOptions: webOptions,
+        mOptions: mOptions,
       );
 
       result = true;
@@ -156,6 +197,10 @@ class LocalSecureStorage {
   static Future<bool> clearKey({
     AndroidOptions? aOptions,
     IOSOptions? iOptions,
+    LinuxOptions? lOptions,
+    WindowsOptions? wOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
   }) async {
     bool result = false;
 
@@ -163,6 +208,10 @@ class LocalSecureStorage {
       await _secureStorage.deleteAll(
         aOptions: aOptions,
         iOptions: iOptions,
+        lOptions: lOptions,
+        wOptions: wOptions,
+        webOptions: webOptions,
+        mOptions: mOptions,
       );
 
       result = true;

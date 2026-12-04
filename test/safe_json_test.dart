@@ -34,6 +34,12 @@ void main() {
         expect(SafeJson.optInt(null), isNull);
         expect(SafeJson.optInt(null, 10), 10);
         expect(SafeJson.optInt('not_a_number', 5), 5);
+        expect(SafeJson.optInt(double.nan, 0), 0);
+        expect(SafeJson.optInt(double.infinity, 0), 0);
+        expect(SafeJson.optInt(double.negativeInfinity), isNull);
+        expect(SafeJson.optInt('NaN', 7), 7);
+        expect(SafeJson.optInt('Infinity', 7), 7);
+        expect(SafeJson.optInt('-Infinity'), isNull);
       });
 
       test('converts double to int', () {
@@ -186,6 +192,14 @@ void main() {
 
         final strings = SafeJson.optPrimitiveList<String>([1, 2.5, true]);
         expect(strings, ['1', '2.5', 'true']);
+
+        final nums =
+            SafeJson.optPrimitiveList<num>(['10', '20.5', 30, true, 'bad']);
+        expect(nums, [10, 20.5, 30, 1]);
+
+        final nullableInts =
+            SafeJson.optPrimitiveList<int?>(['10', 20, null, 'bad']);
+        expect(nullableInts, [10, 20, null]);
       });
     });
 
@@ -316,19 +330,21 @@ void main() {
         'https://img.com/nested.png',
       );
       expect(
-        complexResponse.getSafeStringOrMapValue('missing_avatar', 'url', 'default.png'),
+        complexResponse.getSafeStringOrMapValue(
+            'missing_avatar', 'url', 'default.png'),
         'default.png',
       );
     });
 
     test('getSafeMapOrFallbackString wraps string fallback into map', () {
-      final fromObject = complexResponse.getSafeMapOrFallbackString('category_object', 'name');
+      final fromObject =
+          complexResponse.getSafeMapOrFallbackString('category_object', 'name');
       expect(fromObject['name'], 'Mobile Development');
       expect(fromObject['id'], 1);
 
-      final fromString = complexResponse.getSafeMapOrFallbackString('category_raw', 'name');
+      final fromString =
+          complexResponse.getSafeMapOrFallbackString('category_raw', 'name');
       expect(fromString, {'name': 'Mobile Development'});
     });
   });
 }
-
