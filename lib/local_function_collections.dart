@@ -10,6 +10,7 @@ export 'dart:io' show File;
 export 'package:dio/dio.dart'
     show
         Response,
+        RequestOptions,
         CancelToken,
         DioException,
         DioExceptionType,
