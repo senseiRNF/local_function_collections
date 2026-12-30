@@ -36,11 +36,16 @@ A robust, production-ready helper utility package for Flutter that encapsulates 
 
 ## Getting Started
 
-Just make sure your flutter version is up to date.
+Requires **Dart `^3.13.0`** and **Flutter `>=3.47.0`** (powered by `material_ui` and `cupertino_ui` for adaptive dialogs and routing).
 
 ### Installation
 
 Add `local_function_collections` to your `pubspec.yaml` file:
+
+```yaml
+dependencies:
+  local_function_collections: ^1.0.1
+```
 
 ## Usage
 
@@ -78,6 +83,31 @@ void makeNetworkCall(BuildContext context) async {
     print("Payload received: ${response.data}");
   }
 }
+```
+
+#### Managing Dio Interceptors
+
+`Interceptor`, `InterceptorsWrapper`, `QueuedInterceptor`, `QueuedInterceptorsWrapper`, `LogInterceptor`, and handler types are re-exported directly from `local_function_collections`:
+
+```dart
+final authInterceptor = InterceptorsWrapper(
+  onRequest: (options, handler) {
+    options.headers['Authorization'] = 'Bearer <TOKEN>';
+    handler.next(options);
+  },
+);
+
+// Register interceptors globally
+LocalAPIsRequest.addInterceptors([
+  authInterceptor,
+  LogInterceptor(),
+]);
+
+// Remove a single interceptor without clearing others
+LocalAPIsRequest.removeInterceptor(authInterceptor);
+
+// Or clear all interceptors on the shared Dio instance
+LocalAPIsRequest.clearInterceptors();
 ```
 
 ### 2. Dialog Operations (`LocalDialogFunction`)

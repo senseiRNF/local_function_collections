@@ -1,3 +1,11 @@
+## 1.0.1 - 2026-12-30
+
+* **Feature (Network/Interceptors):** Added `LocalAPIsRequest.removeInterceptor` to remove a specific `Interceptor` from the shared `Dio` instance without clearing all registered interceptors.
+* **Refactor (Exports):** Re-exported `Dio`, `RequestOptions`, `QueuedInterceptor`, `QueuedInterceptorsWrapper`, `LogInterceptor`, `RequestInterceptorHandler`, `ResponseInterceptorHandler`, and `ErrorInterceptorHandler` from `local_function_collections.dart`.
+* **Refactor (UI/Dependencies):** Migrated Material and Cupertino UI imports (`LocalDialogFunction`, `LocalRouteNavigator`, and the example app) from `package:flutter/material.dart` and `package:flutter/cupertino.dart` to `material_ui` (`^1.14.0`) and `cupertino_ui` (`^1.1.8`).
+* **Chore (Environment):** Updated minimum `environment` constraints in `pubspec.yaml` to Dart `^3.13.0` and Flutter `>=3.47.0` to align with `material_ui` and `cupertino_ui`.
+* **Tests:** Added unit tests for `LocalAPIsRequest.removeInterceptor` and the re-exported Dio interceptor and handler types.
+
 ## 1.0.0 - 2026-12-04
 
 * **Feature (Utils/JSON):** Added `SafeJson` utility class and `SafeJsonExtension` on `Map<String, dynamic>` (re-exported from `local_function_collections.dart`) for resilient JSON parsing, type coercion (`optString`, `optInt`, `optDouble`, `optBool`, `optMap`, `optList`, `optPrimitiveList`), hybrid/polyvalent field handling (`optStringOrMapValue`, `optMapOrFallbackString`), and recursive fallback key lookup (`findKey` and `getSafe*` helpers).
