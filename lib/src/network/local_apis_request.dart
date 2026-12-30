@@ -46,6 +46,13 @@ class LocalAPIsRequest {
     _dio.interceptors.addAll(interceptors);
   }
 
+  /// Removes a specific [Interceptor] from the Dio instance.
+  ///
+  /// Returns `true` if the interceptor was found and removed, `false` otherwise.
+  static bool removeInterceptor(Interceptor interceptor) {
+    return _dio.interceptors.remove(interceptor);
+  }
+
   /// Clears all interceptors from the Dio instance.
   static void clearInterceptors() {
     _dio.interceptors.clear();

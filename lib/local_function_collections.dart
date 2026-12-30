@@ -9,6 +9,7 @@ export 'src/network/local_apis_request.dart';
 export 'dart:io' show File;
 export 'package:dio/dio.dart'
     show
+        Dio,
         Response,
         RequestOptions,
         CancelToken,
@@ -17,6 +18,12 @@ export 'package:dio/dio.dart'
         MultipartFile,
         Interceptor,
         InterceptorsWrapper,
+        QueuedInterceptor,
+        QueuedInterceptorsWrapper,
+        LogInterceptor,
+        RequestInterceptorHandler,
+        ResponseInterceptorHandler,
+        ErrorInterceptorHandler,
         ResponseType;
 export 'package:flutter/widgets.dart'
     show TextAlign, BuildContext, Widget, VoidCallback, RoutePredicate;

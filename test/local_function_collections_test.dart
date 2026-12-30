@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_function_collections/local_function_collections.dart';
 
@@ -575,6 +575,42 @@ void main() {
       expect(LocalAPIsRequest.dio.interceptors.contains(interceptor), isFalse);
     });
 
+    test('removeInterceptor removes only the targeted interceptor', () {
+      final first = InterceptorsWrapper();
+      final second = QueuedInterceptorsWrapper();
+
+      LocalAPIsRequest.addInterceptors([first, second]);
+      expect(LocalAPIsRequest.removeInterceptor(first), isTrue);
+      expect(LocalAPIsRequest.removeInterceptor(first), isFalse);
+      expect(LocalAPIsRequest.dio.interceptors.contains(first), isFalse);
+      expect(LocalAPIsRequest.dio.interceptors.contains(second), isTrue);
+    });
+
+    test('re-exported Dio interceptor types work with submitRequest', () async {
+      final Dio client = LocalAPIsRequest.dio;
+      expect(client, same(LocalAPIsRequest.dio));
+
+      final logInterceptor = LogInterceptor();
+      final customInterceptor = _TestCustomInterceptor();
+      final queuedInterceptor = _TestQueuedInterceptor();
+
+      LocalAPIsRequest.addInterceptors([
+        logInterceptor,
+        queuedInterceptor,
+        customInterceptor,
+      ]);
+
+      final response = await LocalAPIsRequest.submitRequest<Map<String, dynamic>>(
+        requestType: RequestType.get,
+        apisURL: 'https://example.com/custom-interceptor',
+      );
+
+      expect(queuedInterceptor.onRequestCalled, isTrue);
+      expect(customInterceptor.onRequestCalled, isTrue);
+      expect(response?.statusCode, 200);
+      expect(response?.data, {'ok': true});
+    });
+
     test('setupCertificatePinning accepts fingerprints and allowedHosts', () {
       expect(
         () => LocalAPIsRequest.setupCertificatePinning(
@@ -630,7 +666,7 @@ void main() {
       final listResponse = await LocalAPIsRequest.submitRequest<List<dynamic>>(
         requestType: RequestType.get,
         apisURL: 'https://example.com/list',
-        errorHandler: (_, __) {
+        errorHandler: (_, _) {
           errorHandlerCalled = true;
         },
       );
@@ -692,4 +728,40 @@ void main() {
       expect(await LocalSecureStorage.readKey(key: 'key2'), isNull);
     });
   });
+}
+
+class _TestQueuedInterceptor extends QueuedInterceptor {
+  bool onRequestCalled = false;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    onRequestCalled = true;
+    handler.next(options);
+  }
+}
+
+class _TestCustomInterceptor extends Interceptor {
+  bool onRequestCalled = false;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    onRequestCalled = true;
+    handler.resolve(
+      Response<dynamic>(
+        requestOptions: options,
+        statusCode: 200,
+        data: <String, dynamic>{'ok': true},
+      ),
+    );
+  }
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    handler.next(err);
+  }
 }

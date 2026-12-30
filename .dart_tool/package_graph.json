@@ -5,12 +5,14 @@
   "packages": [
     {
       "name": "local_function_collections",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "dependencies": [
         "crypto",
+        "cupertino_ui",
         "dio",
         "flutter",
-        "flutter_secure_storage"
+        "flutter_secure_storage",
+        "material_ui"
       ],
       "devDependencies": [
         "flutter_lints",
@@ -39,6 +41,19 @@
         "stack_trace",
         "stream_channel",
         "test_api",
+        "vector_math"
+      ]
+    },
+    {
+      "name": "material_ui",
+      "version": "1.14.0",
+      "dependencies": [
+        "collection",
+        "cupertino_ui",
+        "flutter",
+        "flutter_localizations",
+        "intl",
+        "material_color_utilities",
         "vector_math"
       ]
     },
@@ -78,6 +93,16 @@
         "meta",
         "mime",
         "path"
+      ]
+    },
+    {
+      "name": "cupertino_ui",
+      "version": "1.1.8",
+      "dependencies": [
+        "collection",
+        "flutter",
+        "flutter_localizations",
+        "intl"
       ]
     },
     {
@@ -177,6 +202,31 @@
       ]
     },
     {
+      "name": "material_color_utilities",
+      "version": "0.13.0",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "intl",
+      "version": "0.20.3",
+      "dependencies": [
+        "clock",
+        "meta",
+        "path"
+      ]
+    },
+    {
+      "name": "flutter_localizations",
+      "version": "0.0.0",
+      "dependencies": [
+        "flutter",
+        "intl",
+        "path"
+      ]
+    },
+    {
       "name": "flutter_secure_storage_windows",
       "version": "4.2.2",
       "dependencies": [
@@ -227,13 +277,6 @@
       "name": "sky_engine",
       "version": "0.0.0",
       "dependencies": []
-    },
-    {
-      "name": "material_color_utilities",
-      "version": "0.13.0",
-      "dependencies": [
-        "collection"
-      ]
     },
     {
       "name": "characters",
