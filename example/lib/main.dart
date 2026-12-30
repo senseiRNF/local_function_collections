@@ -34,37 +34,38 @@ class FirstPage extends StatefulWidget {
 }
 
 class _FirstPageState extends State<FirstPage> {
-
   @override
   void initState() {
     super.initState();
   }
 
-  onOKDialogPressed() => LocalDialogFunction.okDialog(
-    context: context,
-    contentText: "Hello Users!!!",
-    contentAlign: TextAlign.justify,
-  );
+  void onOKDialogPressed() => LocalDialogFunction.okDialog(
+        context: context,
+        contentText: "Hello Users!!!",
+        contentAlign: TextAlign.justify,
+      );
 
-  onOptionDialogPressed() => LocalDialogFunction.optionDialog(
-    context: context,
-    contentText: "Do you like this package?",
-    onAccept: () => LocalDialogFunction.okDialog(
-      context: context,
-      title: "Thank You!!!",
-      contentText: "Thank you for appreciating our package!, soon there will be another new package launched.",
-      contentAlign: TextAlign.justify,
-    ),
-    onDecline: () => LocalDialogFunction.okDialog(
-      context: context,
-      title: "We're Sorry",
-      contentText: "We're sorry if our package isn't enough for you :(, for any critiques you can DM me on Instagram: @raznovrnf or my LinkedIn: Razy Firdana.",
-      contentAlign: TextAlign.justify,
-    ),
-    contentAlign: TextAlign.justify,
-  );
+  void onOptionDialogPressed() => LocalDialogFunction.optionDialog(
+        context: context,
+        contentText: "Do you like this package?",
+        onAccept: () => LocalDialogFunction.okDialog(
+          context: context,
+          title: "Thank You!!!",
+          contentText:
+              "Thank you for appreciating our package!, soon there will be another new package launched.",
+          contentAlign: TextAlign.justify,
+        ),
+        onDecline: () => LocalDialogFunction.okDialog(
+          context: context,
+          title: "We're Sorry",
+          contentText:
+              "We're sorry if our package isn't enough for you :(, for any critiques you can DM me on Instagram: @raznovrnf or my LinkedIn: Razy Firdana.",
+          contentAlign: TextAlign.justify,
+        ),
+        contentAlign: TextAlign.justify,
+      );
 
-  onLoadingDialogPressed() {
+  void onLoadingDialogPressed() {
     LocalDialogFunction.loadingDialog(
       context: context,
       contentText: "This loading will disappear in 3 second",
@@ -78,22 +79,22 @@ class _FirstPageState extends State<FirstPage> {
     });
   }
 
-  onMoveTo2ndPage() => LocalRouteNavigator.moveTo(
-    context: context,
-    target: const SecondPage(),
-  );
+  void onMoveTo2ndPage() => LocalRouteNavigator.moveTo(
+        context: context,
+        target: const SecondPage(),
+      );
 
-  onMoveTo3rdPage() => LocalRouteNavigator.moveTo(
-    context: context,
-    target: const ThirdPage(
-      isJumped: true,
-    ),
-  );
+  void onMoveTo3rdPage() => LocalRouteNavigator.moveTo(
+        context: context,
+        target: const ThirdPage(
+          isJumped: true,
+        ),
+      );
 
-  onUpdateSecureStorage() async => await LocalSecureStorage.writeKey(
-    key: "example",
-    data: "This example was created at ${DateTime.now()}",
-  );
+  void onUpdateSecureStorage() async => await LocalSecureStorage.writeKey(
+        key: "example",
+        data: "This example was created at ${DateTime.now()}",
+      );
 
   void onSubmitRequestPressed({
     required RequestType type,
@@ -102,7 +103,7 @@ class _FirstPageState extends State<FirstPage> {
   }) async {
     CancelToken cancelToken = CancelToken();
 
-    if(!mounted) return;
+    if (!mounted) return;
 
     Response? result = await LocalAPIsRequest.submitRequest(
       requestType: type,
@@ -140,14 +141,13 @@ class _FirstPageState extends State<FirstPage> {
       LocalDialogFunction.okDialog(
         context: context,
         title: "Status Code ${result.statusCode}",
-        contentText: encodedListMap.isNotEmpty
-            ? encodedListMap.first
-            : encodedMap ?? "",
+        contentText:
+            encodedListMap.isNotEmpty ? encodedListMap.first : encodedMap ?? "",
       );
     }
   }
 
-  onPickFilePressed() async {
+  void onPickFilePressed() async {
     List<File> pickedFile = [];
 
     bool? mbsResult = await showModalBottomSheet(
@@ -161,126 +161,117 @@ class _FirstPageState extends State<FirstPage> {
         ),
       ),
       builder: (mbsBuilder) {
-        return StatefulBuilder(
-          builder: (mbsContext, mbsSetState) {
+        return StatefulBuilder(builder: (mbsContext, mbsSetState) {
+          Future onPickeFile() async {
+            List<PlatformFile>? result = await FilePicker.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: ["jpg", "jpeg", "png"],
+            );
 
-            Future onPickeFile() async {
-              FilePickerResult? result = await FilePicker.platform.pickFiles(
-                allowMultiple: true,
-                type: FileType.custom,
-                allowedExtensions: ["jpg", "jpeg", "png"],
-              );
-
-              if(result == null) return;
-
-              if(result.files.length <= 5
-                  && (pickedFile.length + result.files.length) <= 5) {
-                if(result.files.isNotEmpty) {
-                  mbsSetState(() {
-                    pickedFile.addAll(
-                      result.files
-                          .map((file) => File(file.path ?? ""))
-                          .toList(),
-                    );
-                  });
-                } else {
-                  mbsSetState(() {
-                    pickedFile = result.files
-                        .map((file) => File(file.path ?? ""))
-                        .toList();
-                  });
-                }
-              } else if(mounted) {
-                LocalDialogFunction.okDialog(
-                  context: context,
-                  contentText: "You can't pick more than 5 files",
-                );
+            if (result.length <= 5 &&
+                (pickedFile.length + result.length) <= 5) {
+              if (result.isNotEmpty) {
+                mbsSetState(() {
+                  pickedFile.addAll(
+                    result.map((file) => File(file.path ?? "")).toList(),
+                  );
+                });
+              } else {
+                mbsSetState(() {
+                  pickedFile =
+                      result.map((file) => File(file.path ?? "")).toList();
+                });
               }
+            } else if (mounted) {
+              LocalDialogFunction.okDialog(
+                context: context,
+                contentText: "You can't pick more than 5 files",
+              );
             }
+          }
 
-            return SafeArea(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
+          return SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+              ),
+              children: [
+                Text(
+                  "Picked File (${pickedFile.length} Item)",
                 ),
-                children: [
-                  Text(
-                    "Picked File (${pickedFile.length} Item)",
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10.0,
                   ),
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10.0,
-                    ),
-                    itemCount: pickedFile.length,
-                    itemBuilder: (itemBuilderContext, index) {
-                      return ListTile(
-                        leading: Image.file(
-                          pickedFile[index],
-                          fit: BoxFit.cover,
-                        ),
-                        title: Text(
-                          pickedFile[index].path.split("/").last,
-                        ),
-                        trailing: IconButton(
-                          onPressed: () {
-                            if(!mounted) return;
+                  itemCount: pickedFile.length,
+                  itemBuilder: (itemBuilderContext, index) {
+                    return ListTile(
+                      leading: Image.file(
+                        pickedFile[index],
+                        fit: BoxFit.cover,
+                      ),
+                      title: Text(
+                        pickedFile[index].path.split("/").last,
+                      ),
+                      trailing: IconButton(
+                        onPressed: () {
+                          if (!mounted) return;
 
-                            mbsSetState(() {
-                              pickedFile.removeAt(index);
-                            });
-                          },
-                          icon: const Icon(
-                            Icons.delete,
+                          mbsSetState(() {
+                            pickedFile.removeAt(index);
+                          });
+                        },
+                        icon: const Icon(
+                          Icons.delete,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                ElevatedButton(
+                  onPressed: onPickeFile,
+                  child: const Padding(
+                    padding: EdgeInsets.all(5.0),
+                    child: Text(
+                      "Pick File (Max 5 Item)",
+                    ),
+                  ),
+                ),
+                pickedFile.isNotEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          top: 5.0,
+                        ),
+                        child: ElevatedButton(
+                          onPressed: () => LocalRouteNavigator.closeBack(
+                            context: context,
+                            callbackResult: true,
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.all(5.0),
+                            child: Text(
+                              "POST",
+                            ),
                           ),
                         ),
-                      );
-                    },
-                  ),
-                  ElevatedButton(
-                    onPressed: onPickeFile,
-                    child: const Padding(
-                      padding: EdgeInsets.all(5.0),
-                      child: Text(
-                        "Pick File (Max 5 Item)",
-                      ),
-                    ),
-                  ),
-                  pickedFile.isNotEmpty ?
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: 5.0,
-                    ),
-                    child: ElevatedButton(
-                      onPressed: () => LocalRouteNavigator.closeBack(
-                        context: context,
-                        callbackResult: true,
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(5.0),
-                        child: Text(
-                          "POST",
-                        ),
-                      ),
-                    ),
-                  ) :
-                  const Material(),
-                  const SizedBox(
-                    height: 20.0,
-                  ),
-                ],
-              ),
-            );
-          }
-        );
+                      )
+                    : const Material(),
+                const SizedBox(
+                  height: 20.0,
+                ),
+              ],
+            ),
+          );
+        });
       },
     );
 
-    if(mbsResult == null) return;
+    if (mbsResult == null) return;
 
-    if(mbsResult == true) {
+    if (mbsResult == true) {
       onSubmitRequestPressed(
         type: RequestType.post,
         url: "https://dummyjson.com/test",
@@ -535,26 +526,26 @@ class _SecondPageState extends State<SecondPage> {
     onCheckSecureStorage();
   }
 
-  onCheckSecureStorage() async {
+  void onCheckSecureStorage() async {
     String? result = await LocalSecureStorage.readKey(key: "example");
 
-    if(!mounted) return;
+    if (!mounted) return;
 
     setState(() {
       storageResult = result;
     });
   }
 
-  onCloseThisPage() => LocalRouteNavigator.closeBack(context: context);
+  void onCloseThisPage() => LocalRouteNavigator.closeBack(context: context);
 
-  onReplaceTo3rdPage() => LocalRouteNavigator.replaceWith(
+  void onReplaceTo3rdPage() => LocalRouteNavigator.replaceWith(
         context: context,
         target: const ThirdPage(
           isJumped: true,
         ),
       );
 
-  onMoveTo3rdPage() => LocalRouteNavigator.moveTo(
+  void onMoveTo3rdPage() => LocalRouteNavigator.moveTo(
         context: context,
         target: const ThirdPage(
           isJumped: false,
@@ -655,29 +646,29 @@ class _ThirdPageState extends State<ThirdPage> {
     onCheckSecureStorage();
   }
 
-  onCheckSecureStorage() async {
+  void onCheckSecureStorage() async {
     String? result = await LocalSecureStorage.readKey(key: "example");
 
-    if(!mounted) return;
+    if (!mounted) return;
 
     setState(() {
       storageResult = result;
     });
   }
 
-  onCloseThisPage() => LocalRouteNavigator.closeBack(context: context);
+  void onCloseThisPage() => LocalRouteNavigator.closeBack(context: context);
 
-  onRedirectThisPage() => LocalRouteNavigator.redirectTo(
+  void onRedirectThisPage() => LocalRouteNavigator.redirectTo(
         context: context,
         target: const FirstPage(),
       );
 
-  onClearSecureStorage() async {
+  void onClearSecureStorage() async {
     try {
       await LocalSecureStorage.clearKey();
 
       onCheckSecureStorage();
-    } catch(e) {
+    } catch (e) {
       debugPrint("ERR: $e");
     }
   }
