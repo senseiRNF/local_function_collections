@@ -23,12 +23,13 @@ void configureCertificatePinning(
         context: SecurityContext(withTrustedRoots: false),
       );
 
-      client.badCertificateCallback =
-          (X509Certificate cert, String host, int port) {
+      client
+          .badCertificateCallback = (X509Certificate cert, String host, int port) {
         if (hostSet != null && !hostSet.contains(host.toLowerCase())) {
           assert(() {
             debugPrint(
-                '⚠️ [LocalAPIsRequest] Host "$host" is not in allowedHosts: $hostSet');
+              '⚠️ [LocalAPIsRequest] Host "$host" is not in allowedHosts: $hostSet',
+            );
             return true;
           }());
           return false;

@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 class LocalDialogFunction {
   static final Expando<List<Route<dynamic>>> _activeLoadingRoutes =
       Expando<List<Route<dynamic>>>('activeLoadingRoutes');
-  static final Expando<bool> _programmaticDismissRoutes =
-      Expando<bool>('programmaticDismissRoutes');
+  static final Expando<bool> _programmaticDismissRoutes = Expando<bool>(
+    'programmaticDismissRoutes',
+  );
 
   /// Determines whether the current platform should use Cupertino style (iOS / macOS).
   static bool _isCupertino(BuildContext context) {
@@ -28,8 +29,10 @@ class LocalDialogFunction {
   static void dismissLoadingDialog(BuildContext context, [dynamic result]) {
     if (!context.mounted) return;
 
-    final NavigatorState? rootNavigator =
-        Navigator.maybeOf(context, rootNavigator: true);
+    final NavigatorState? rootNavigator = Navigator.maybeOf(
+      context,
+      rootNavigator: true,
+    );
     final NavigatorState? localNavigator = Navigator.maybeOf(context);
 
     NavigatorState? targetNavigator;
@@ -262,7 +265,8 @@ class LocalDialogFunction {
         children: [
           Text(
             loadingText,
-            textAlign: contentAlign ??
+            textAlign:
+                contentAlign ??
                 (useCupertino ? TextAlign.center : TextAlign.start),
           ),
           const SizedBox(height: 10.0),
@@ -284,8 +288,8 @@ class LocalDialogFunction {
     Widget buildDialog(BuildContext dialogContext) {
       final Route<dynamic>? route = ModalRoute.of(dialogContext);
       if (route != null) {
-        final List<Route<dynamic>> routes =
-            _activeLoadingRoutes[navigator] ??= [];
+        final List<Route<dynamic>> routes = _activeLoadingRoutes[navigator] ??=
+            [];
         if (!routes.contains(route)) {
           routes.add(route);
         }
@@ -302,7 +306,8 @@ class LocalDialogFunction {
             if (route != null) {
               _activeLoadingRoutes[navigator]?.remove(route);
             }
-            final bool dismissedProgrammatically = (route != null &&
+            final bool dismissedProgrammatically =
+                (route != null &&
                     (_programmaticDismissRoutes[route] ?? false)) ||
                 result == "completed";
             if (!dismissedProgrammatically &&

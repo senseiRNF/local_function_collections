@@ -1,3 +1,11 @@
+## 1.0.2 - 2026-12-30
+
+* **Feature (Utils/JSON):** Added `SafeJson.optNum` / `parseNum`, `SafeJsonExtension.getSafeNum`, `SafeIntMode` (`truncate`, `round`, `floor`, `ceil`, `exact`), `SafeJsonError` / `SafeJsonErrorCallback` diagnostics (`SafeJson.onError` and per-call `onError` overrides), and configurable `parseString`, `parseInt`, `parseDouble`, `parseBool` (`allowSingleLetter`), `parseMap`, `parsePrimitiveList`, and `optList` / `getSafeList` (`defaultValue`, `onError`, `strict`) APIs.
+* **Fix (Utils/JSON):** Rejected `NaN` and `Infinity` across `optDouble`, `optNum`, `optBool`, `optPrimitiveList`, and `optMapOrFallbackString`; added 64-bit `int` bounds checking in `parseInt` to prevent `double.toInt()` overflow clamping; and fixed `parsePrimitiveList<T?>` so unparseable elements are skipped instead of emitted as `null`.
+* **Fix (Utils/JSON Lookup):** Updated `SafeJsonExtension.findKey` to use cycle-safe, allocation-free breadth-first traversal in `keys` priority order and set `searchArbitraryMaps: false` by default to avoid child-entity key collisions; prevented `optStringOrMapValue` from descending into unrelated nested maps or stringifying collections; and ignored `null` entries in `Iterable` keys instead of looking up `'null'`.
+* **Chore (Dependencies):** Upgraded `flutter_secure_storage` constraint to `^11.2.0` in `pubspec.yaml`.
+* **Tests:** Streamlined `test/safe_json_test.dart` around `findKey` priority/collision/cycle safety, numeric/boolean coercion, `optList` strict mode, `parsePrimitiveList<int?>`, and `onError` observability.
+
 ## 1.0.1 - 2026-12-30
 
 * **Feature (Network/Interceptors):** Added `LocalAPIsRequest.removeInterceptor` to remove a specific `Interceptor` from the shared `Dio` instance without clearing all registered interceptors.

@@ -15,11 +15,8 @@ class LocalRouteNavigator {
     required Widget target,
     void Function(T? result)? callbackFunction,
   }) async {
-    final T? callbackResult = await Navigator.of(context).push<T>(
-      MaterialPageRoute<T>(
-        builder: (targetContext) => target,
-      ),
-    );
+    final T? callbackResult = await Navigator.of(context)
+        .push<T>(MaterialPageRoute<T>(builder: (targetContext) => target));
 
     if (callbackFunction != null) {
       callbackFunction(callbackResult);

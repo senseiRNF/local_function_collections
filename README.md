@@ -44,7 +44,7 @@ Add `local_function_collections` to your `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  local_function_collections: ^1.0.1
+  local_function_collections: ^1.0.2
 ```
 
 ## Usage
@@ -219,7 +219,20 @@ final int? id = payload.getSafeInt(['user_id', 'id']); // 1001
 final double? rating = payload.getSafeDouble('rating'); // 4.85
 final bool? isActive = payload.getSafeBool('is_active'); // true
 final String? avatarUrl = payload.getSafeStringOrMapValue('avatar', 'url');
+
+// Configurable strictness, rounding, and diagnostic error hooks
+SafeJson.onError = (err) => debugPrint('${err.context}: ${err.error}');
+final int? exactTotal = SafeJson.parseInt('12.50', mode: SafeIntMode.exact); // null
+final bool? strictFlag = SafeJson.parseBool('n', allowSingleLetter: false); // null
+final List<int> ids = SafeJson.optList<int>(
+  payload['items'],
+  (item) => item.getSafeInt('id') ?? 0,
+  strict: false,
+  onError: (err) => debugPrint('Skipped item: ${err.error}'),
+);
 ```
+
+> **Note:** `findKey` searches root keys and known wrapper keys (`SafeJson.defaultWrappers`) by default (`searchArbitraryMaps: false`) to prevent false-positive collisions with unrelated nested entities. Pass `searchArbitraryMaps: true` when deep arbitrary-map traversal is intentionally needed.
 
 ## Technical Details & Architecture
 

@@ -104,14 +104,12 @@ class LocalAPIsRequest {
       sendTimeout: sendTimeoutInSecond != null
           ? Duration(seconds: sendTimeoutInSecond)
           : (connectionTimeoutInSecond != null
-              ? Duration(seconds: connectionTimeoutInSecond)
-              : _dio.options.sendTimeout),
+                ? Duration(seconds: connectionTimeoutInSecond)
+                : _dio.options.sendTimeout),
       receiveTimeout: receiveTimeoutInSecond != null
           ? Duration(seconds: receiveTimeoutInSecond)
           : _dio.options.receiveTimeout,
-      extra: {
-        'withCredentials': withCredentials,
-      },
+      extra: {'withCredentials': withCredentials},
       responseType: responseType,
       contentType: contentType,
     );
@@ -121,10 +119,12 @@ class LocalAPIsRequest {
     try {
       dynamic requestData = bodyData;
 
-      final bool hasFiles = files != null &&
+      final bool hasFiles =
+          files != null &&
           ((!kIsWeb && files.files.isNotEmpty) || files.rawFiles.isNotEmpty);
 
-      final bool canHaveFiles = requestType == RequestType.post ||
+      final bool canHaveFiles =
+          requestType == RequestType.post ||
           requestType == RequestType.put ||
           requestType == RequestType.patch;
 
@@ -240,10 +240,10 @@ class LocalAPIsRequest {
       mergedData[files.fileParameterName] = allMultipartFiles.first;
     } else if (files.isArrayKeyMethod) {
       mergedData.addEntries(
-        allMultipartFiles.asMap().entries.map((entry) => MapEntry(
-              "${files.fileParameterName}[${entry.key}]",
-              entry.value,
-            )),
+        allMultipartFiles.asMap().entries.map(
+          (entry) =>
+              MapEntry("${files.fileParameterName}[${entry.key}]", entry.value),
+        ),
       );
     } else if (allMultipartFiles.isNotEmpty) {
       mergedData[files.fileParameterName] = allMultipartFiles;
